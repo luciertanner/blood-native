@@ -321,12 +321,24 @@ Heights are kept by row number. When you add a row at the top, every number move
 cmds.scroll_to_row("nav/home/posts", 120)
 ```
 
+`cmds.scroll_to` and `cmds.scroll_to_row` glide. To open a page where someone stopped reading, `cmds.jump_to` goes there at once:
+
+```blood
+cmds.jump_to("nav/home/page", 1200.0)
+```
+
 For a sideways strip use `v.strip`, and `v.scroll_with` takes `ScrollOptions` for paging, snapping and hidden bars:
 
 ```blood
 v.strip("days", native.Style { gap: 8.0, padding_x: 20.0 }, native.ScrollOptions { bars: false, snap: 128.0 }) { v =>
     for i in 0..7 { v.space("$i", native.Style { width: 120.0, height: 80.0, radius: 12.0, background: CARD }) }
 }
+```
+
+`cmds.slide_to` moves a strip sideways, and `cmds.jump_across` does it without gliding. Here the third day comes to the left edge:
+
+```blood
+cmds.slide_to("nav/home/days", 256.0)
 ```
 
 `ScrollOptions` also has:
@@ -451,6 +463,9 @@ cmds.haptic(.Success)
 cmds.focus("nav/add/name")
 cmds.blur()
 cmds.scroll_to("nav/home/page", 0.0)
+cmds.jump_to("nav/home/page", 0.0)
+cmds.slide_to("nav/home/days", 0.0)
+cmds.jump_across("nav/home/days", 0.0)
 cmds.open_url("https://example.com")
 cmds.share("Some text or a link")
 cmds.after(300.0, .Hide)

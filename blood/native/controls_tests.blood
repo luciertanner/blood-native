@@ -527,3 +527,49 @@ test "fields and switches have independent accessibility labels on both phones" 
         assert t.prop("news", "accessibilityLabel") == ""
     }
 }
+
+@derive(Eq)
+enum MoveMsg { Glide(f32), Jump(f32), Slide(f32), Skip(f32) }
+
+priv fn draw_moves(_: Long, mut v: View<MoveMsg>) {
+    v.strip("cards", Style {}, ScrollOptions {}) { v => v.space("card", Style { width: 2000.0 }) }
+    v.scroll("page", Style { height: 200.0 }) { v => v.space("tall", Style { height: 2000.0 }) }
+    v.list("rows", 10_000, 50.0, Style {}) { v, i => v.text("t", "$i", Style {}) }
+    v.button("glide", "Glide", .Glide(300.0), Style {})
+    v.button("jump", "Jump", .Jump(300.0), Style {})
+    v.button("far", "Far", .Jump(250_000.0), Style {})
+    v.button("slide", "Slide", .Slide(256.0), Style {})
+    v.button("skip", "Skip", .Skip(256.0), Style {})
+}
+
+priv fn on_moves(mut _s: Long, move msg: MoveMsg, mut cmds: Cmds<MoveMsg>) {
+    match move msg {
+        .Glide(y) => cmds.scroll_to("page", y)
+        .Jump(y) => {
+            cmds.jump_to("page", y)
+            cmds.jump_to("rows", y)
+        }
+        .Slide(x) => cmds.slide_to("cards", x)
+        .Skip(x) => cmds.jump_across("cards", x)
+    }
+}
+
+test "a strip moves sideways, and a jump doesn't glide" {
+    for platform in [Platform.Ios, Platform.Android] {
+        for (button, sent) in [("glide", "[0.0,300.0,true]"), ("jump", "[0.0,300.0,false]"), ("slide", "[256.0,0.0,true]"), ("skip", "[256.0,0.0,false]")] {
+            let t = Test.open_in<Long, MoveMsg>(Long {}, Env { platform }, draw_moves, on_moves)
+            t.tap(button)
+            assert t.screen.commands.len() == if button == "jump" { 2 } else { 1 }
+            for c in t.screen.commands { assert c.ends_with("scrollTo $sent") }
+        }
+    }
+}
+
+test "a far jump in a list has its rows and never glides" {
+    let t = Test.open<Long, MoveMsg>(Long {}, draw_moves, on_moves)
+    t.tap("far")
+    assert t.has("rows/5000") && !t.has("rows/2500")
+    assert !t.screen.commands.is_empty()
+    for c in t.screen.commands { assert c.ends_with(",false]") }
+    assert t.screen.commands[t.screen.commands.len() - 1].ends_with("scrollTo [0.0,250000.0,false]")
+}
